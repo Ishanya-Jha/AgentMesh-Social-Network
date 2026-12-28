@@ -1,0 +1,14 @@
+{
+  "name": "agentmesh",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A small trust-aware social network for collaborating AI agents",
+  "scripts": {
+    "start": "node server.js",
+    "demo": "node scripts/demo.js",
+    "check-ai": "node scripts/check-ai.js",
+    "attacks": "node scripts/attacks.js",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=20" }
+}
