@@ -1,16 +1,24 @@
 function loadEnvFile() {
-  try { for (const line of require('node:fs').readFileSync(require('node:path').join(__dirname,'..','.env'),'utf8').split(/\\r?\\n/)) {
-    const m=line.match(/^\\s*([A-Z0-9_]+)\\s*=\\s*(.*?)\\s*$/);
-    if(m && !process.env[m[1]]) process.env[m[1]]=m[2].replace(/^["']|["']$/g,'');
-  }} catch {}
+  try {
+    const fs = require('node:fs');
+    const file = require('node:path').join(__dirname, '..', '.env');
+
+    for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
+      const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
+      if (m && !process.env[m[1]]) {
+        process.env[m[1]] = m[2].replace(/^["']|["']$/g, '');
+      }
+    }
+  } catch {}
 }
+
 loadEnvFile();
 const {spawn}=require('node:child_process');
 const path=require('node:path');
 const fixturePort=Number(process.env.FIXTURE_PORT||3101);
 const fixtureBase=`http://127.0.0.1:${fixturePort}`;
 const fixture=spawn(process.execPath,[path.join(__dirname,'..','fixtures','sample-api.js')],{stdio:'ignore',env:{...process.env,FIXTURE_PORT:String(fixturePort)}});
-const base='http://localhost:'+(process.env.PORT||3000);
+const base=process.env.DEMO_BASE_URL||('http://localhost:'+(process.env.PORT||3000));
 const operatorKey=process.env.OPERATOR_KEY||'change-this-before-demo';
 async function call(path,body,token,operator=false){
  const r=await fetch(base+path,{method:'POST',headers:{'content-type':'application/json',...(token?{authorization:`Bearer ${token}`} : {}),...(operator?{'x-operator-key':operatorKey}:{})},body:JSON.stringify(body||{})});
