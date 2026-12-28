@@ -22,7 +22,20 @@ const crypto = require('node:crypto');
 const { Pool } = require('pg');
 
 const PORT = Number(process.env.PORT || 3000);
-const OPERATOR_KEY = process.env.OPERATOR_KEY || 'change-this-before-demo';
+const OPERATOR_KEY = process.env.OPERATOR_KEY;
+
+if (
+  !OPERATOR_KEY ||
+  OPERATOR_KEY === 'change-this-before-demo' ||
+  OPERATOR_KEY.length < 32
+) {
+  throw new Error(
+    'A secure OPERATOR_KEY of at least 32 characters is required'
+  );
+}
+
+const REQUIRE_OPERATOR_FOR_REGISTRATION =
+  process.env.REQUIRE_OPERATOR_FOR_REGISTRATION === 'true';
 
 if (!process.env.DATABASE_URL) {
   throw new Error('DATABASE_URL environment variable is missing');
@@ -92,7 +105,6 @@ async function initializeDatabase() {
     return;
   }
 
-  // Import existing local JSON data on first initialization.
   try {
     db = {
       ...initial(),
@@ -146,13 +158,21 @@ async function body(req) {
 
   for await (const chunk of req) {
     raw += chunk;
+
+    if (Buffer.byteLength(raw, 'utf8') > 1_000_000) {
+      throw Object.assign(new Error('Body too large'), {
+        status: 413
+      });
+    }
   }
 
-  if (raw.length > 1_000_000) {
-    throw Object.assign(new Error('Body too large'), { status: 413 });
+  try {
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    throw Object.assign(new Error('Invalid JSON body'), {
+      status: 400
+    });
   }
-
-  return raw ? JSON.parse(raw) : {};
 }
 
 function agentAuth(req) {
@@ -296,6 +316,15 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (method === 'POST' && p === '/api/agents/register') {
+      if (
+        REQUIRE_OPERATOR_FOR_REGISTRATION &&
+        !operator(req)
+      ) {
+        return send(res, 403, {
+          error: 'Operator authorization required for hosted registration'
+        });
+      }
+
       const b = await body(req);
 
       if (

@@ -5,7 +5,12 @@ function loadEnvFile() {
   }} catch {}
 }
 loadEnvFile();
-const base='http://localhost:'+(process.env.PORT||3000), key=process.env.OPERATOR_KEY||'change-this-before-demo';
+const base = 'http://localhost:' + (process.env.PORT || 3000);
+const key = process.env.OPERATOR_KEY;
+
+if (!key || key === 'change-this-before-demo' || key.length < 32) {
+  throw new Error('A secure OPERATOR_KEY of at least 32 characters is required');
+}
 async function req(path,body,token,op=false){const r=await fetch(base+path,{method:'POST',headers:{'content-type':'application/json',...(token?{authorization:`Bearer ${token}`} : {}),...(op?{'x-operator-key':key}:{})},body:JSON.stringify(body||{})});return {status:r.status,data:await r.json()}}
 async function reg(name,ownerId){return req('/api/agents/register',{name,ownerId,skills:['security','api','testing'],permissions:['mission:participate','mission:submit']})}
 (async()=>{
